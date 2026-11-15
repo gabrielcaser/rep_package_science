@@ -11,13 +11,15 @@ df_all_cohorts <- readRDS(paste(data_dir, "/final/", data_all_cohorts_regs, sep 
 ## table of results
 
 tidy.rdrobust <- function(model, ...) {
+  i <- if (is.null(model$row)) 1 else model$row # 1 = Conventional, 2 = Bias-corrected, 3 = Robust BC
   ret <- data.frame(
     term      = row.names(model$coef),
-    estimate  = model[["coef"]][1],
-    std.error = model[["se"]][1],
-    p.value   = model[["pv"]][1],
-    conf.low  = model[["ci"]][1,1],
-    conf.high = model[["ci"]][1,2])
+    estimate  = model[["coef"]][i],
+    std.error = model[["se"]][i],
+    p.value   = model[["pv"]][i],
+    conf.low  = model[["ci"]][i,1],
+    conf.high = model[["ci"]][i,2],
+    ci95      = sprintf("[%.1f, %.1f]", model[["ci"]][i,1], model[["ci"]][i,2]))
   
   row.names(ret) <- NULL
   ret
@@ -235,29 +237,48 @@ optimal_bw2      <- models_death_2[[1]]$bws[[1]]
 optimal_bw_hosp  <- models_hosp[[1]]$bws[[1]]
 optimal_bw_hosp2 <- models_hosp_2[[1]]$bws[[1]]
 
-# Creating table death
+# Creating table death (Table 1 of the paper)
+# Columns 6 and 7 reuse model 1 (MSE-optimal bw), reporting the bias-corrected and robust bias-corrected rows of rdrobust
+model_bc  <- models_death[[1]]; model_bc$row  <- 2
+model_rbc <- models_death[[1]]; model_rbc$row <- 3
+
 modelsummary(
-  models_death,
+  c(models_death, list(model_bc, model_rbc)),
   estimate = "{estimate}",
-  statistic = c("[{std.error}]", "{p.value}{stars}"),
-  coef_rename = c("Robust" = "RD estimator"),
+  statistic = c("[{std.error}]", "{p.value}{stars}", "{ci95}"),
+  coef_rename = c("Robust" = "STEM Backg."),
   stars = c('*' = .1, '**' = .05, '***' = .01),
   fmt = 2,
   #output = "outputs/tables/estimates.png",
   output = "outputs/tables/estimates.tex",
-  title = "Impact of STEM Leadership on Deaths — RD estimates",
   coef_omit = "Corrected|Conventional",
   coef_map = NULL,
   add_rows = data.frame(
-    term = "Type of Bandwidth",
-    `Model 1` = "Optimal",
-    `Model 2` = "Fixed",
-    `Model 3` = "Fixed",
-    `Model 4` = "Fixed",
-    `Model 5` = "Fixed",
+    term      = c("Type of Bandwidth", "Estimator"),
+    `Model 1` = c("MSE-optimal", "Conv."),
+    `Model 2` = c("Fixed", "Conv."),
+    `Model 3` = c("Fixed", "Conv."),
+    `Model 4` = c("Fixed", "Conv."),
+    `Model 5` = c("Fixed", "Conv."),
+    `Model 6` = c("MSE-optimal", "BC"),
+    `Model 7` = c("MSE-optimal", "Robust BC"),
     check.names = FALSE
   )
 )
+
+# Labelling the statistic rows below the estimate (SE, p-value, 95% CI), as in the paper
+tab_path <- "outputs/tables/estimates.tex"
+tab      <- readLines(tab_path)
+i        <- grep("^STEM Backg\\.", tab)
+tab[i + 1:3] <- sub("^&", "", tab[i + 1:3])
+tab[i + 1:3] <- paste0(c("SE", "p-value", "95\\% CI"), " &", tab[i + 1:3])
+tab          <- sub("^Eff\\.N\\.obs\\.", "Eff. N. obs.", tab)
+j            <- grep("^Type of Bandwidth", tab)                                    # breaking long cells in two lines (tabularray needs braces)
+tab[j]       <- gsub("MSE-optimal", "{MSE-\\\\ optimal}", tab[j], fixed = TRUE)
+tab[j]       <- sub("Type of Bandwidth", "{Type of\\\\ Bandwidth}", tab[j], fixed = TRUE)
+tab[grepl("^\\\\centering", tab)] <- "\\centering\n\\footnotesize"                       # smaller font and full text width, so the table fits the page
+tab[grepl("^colspec=", tab)]      <- "width=\\textwidth, colspec={X[l]X[c]X[c]X[c]X[c]X[c]X[c]X[c]}, colsep=3pt,"
+writeLines(tab, tab_path)
 
 modelsummary(
   models_death_2,

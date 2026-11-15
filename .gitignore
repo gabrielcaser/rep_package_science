@@ -21,3 +21,9 @@ data/intermediary/sivep_2020.rds
 data/intermediary/sivep_2021.rds
 data/intermediary/sivep_full.rds
 data/intermediary/sivep_full.parquet
+Paper.pdf
+/tmp
+data/intermediary/data_ols.dta
+data/intermediary/data_ols_month.dta
+/data/intermediary
+data/intermediary/data_ols_month.dta

@@ -78,66 +78,103 @@ n_distinct(df_mean$id_municipio)
 # Droping the ones without population data
 df_mean <- df_mean %>%
   filter(!is.na(populacao))
-  # Aggregating to month level
+  # Aggregating to month level (only municipalities in the RDD sample, as in the paper)
   df_plot <- df_mean %>%
+    filter(!is.na(X)) %>%
     group_by(id_municipio, coorte, month, stem_background, X) %>%
     summarise(deaths = n(), population = first(populacao)) %>%
     mutate(deaths_100k = (deaths / population) * 100000)
 
-  # Adding 12 to month when coorte is 2020
+  # Aggregating to mean and then cumulative deaths (2020 only, mayors elected in 2016)
   df_plot <- df_plot %>%
-    mutate(month = ifelse(coorte == 2020, month + 12, month))
-
-  # Replacing months
-  df_plot <- df_plot %>%
-    mutate(coorte = ifelse(month %in% c(13, 14), 1, coorte))
-
-  # Aggregating to mean and then cumulative deaths
-  df_plot <- df_plot %>%
-    group_by(coorte, month, stem_background) %>%
+    filter(coorte == 2016) %>%
+    group_by(month, stem_background) %>%
     summarise(mean_deaths = mean(deaths)) %>%
-    group_by(coorte, stem_background) %>%
+    group_by(stem_background) %>%
     mutate(cum_deaths = cumsum(mean_deaths))
-    
-  # Plot mean deaths over time by stem_background for cohorts 2016 and 2020
-  plots_list <- list()
-  for (c in 1) {
-    df_plot_coorte <- df_plot %>% filter((coorte == c | month %in% c(13,14))) 
-    # Set month labels
-      month_labels <- c("Jan/20", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan/21", "Feb/21")
-      p <- ggplot(df_plot_coorte, aes(x = month, y = cum_deaths, shape = as.factor(stem_background), group = stem_background)) +
-        geom_line(size = 1) +
-        geom_point(size = 4) +
-        scale_shape_manual(
-          values = c("0" = 17, "1" = 15), 
-          labels = c("Non-STEM", "STEM")
-        ) +
-        scale_x_continuous(
-          breaks = 1:14,
-          labels = month_labels
-        ) +
-        labs(
-          x = NULL,
-          y = "Deaths per 100k inhabitants",
-          shape = "Background"
-        ) +
-        theme_minimal(base_size = 16) +
-        theme(
-          panel.grid.major = element_blank(),
-          panel.grid.minor = element_blank()
-        )
-      plots_list[[as.character(c)]] <- p
-    
-      # Saving plot
-    ggsave(
-      filename = paste0(output_dir, "/figures/mean_cumulative_deaths_stem_background_", 2016, ".png"),
-      plot = plots_list[[as.character(c)]],
-      height = 5.0,
-      width = 12,
-      dpi = 600
+
+  month_labels <- c("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+  p <- ggplot(df_plot, aes(x = month, y = cum_deaths, shape = as.factor(stem_background), group = stem_background)) +
+    geom_line(aes(linetype = as.factor(stem_background)), linewidth = 0.5) +
+    geom_point(size = 2.5) +
+    scale_shape_manual(values = c("0" = 17, "1" = 15), labels = c("Non-STEM", "STEM")) +
+    scale_linetype_manual(values = c("0" = "solid", "1" = "solid"), labels = c("Non-STEM", "STEM")) +
+    scale_x_continuous(breaks = 1:12, labels = month_labels, expand = expansion(mult = 0.04)) +
+    scale_y_continuous(breaks = seq(0, 70, by = 10), expand = expansion(mult = 0.04)) +
+    labs(x = NULL, y = "Deaths", shape = "Background", linetype = "Background") +
+    theme_classic(base_size = 10) +
+    theme(
+      panel.background     = element_rect(fill = "#fafafa", colour = NA),
+      axis.text            = element_text(size = 9, colour = "black"),
+      axis.line            = element_line(colour = "black", linewidth = 0.3),
+      axis.ticks           = element_line(colour = "black", linewidth = 0.3),
+      legend.position      = c(0.03, 0.98),
+      legend.justification = c("left", "top"),
+      legend.background    = element_blank(),
+      legend.key           = element_blank()
     )
-    
+
+  ggsave(
+    filename = paste0(output_dir, "/figures/mean_cumulative_deaths_stem_background_", 2016, ".png"),
+    plot = p,
+    height = 4.0,
+    width = 5.5,
+    dpi = 600
+  )
+
+  # Alternative versions of Figure 2: cumulative deaths per 100k inhabitants
+  # Every municipality enters every month (zero when there is no death); cumulative deaths per 100k
+  # are computed by municipality (2020 population) and then averaged by group
+  deaths_month_2020 <- df_mean %>%
+    filter(coorte == 2016) %>%
+    count(id_municipio, month, name = "deaths")
+
+  sample_2016 <- df %>%
+    transmute(id_municipio, populacao, X, stem_background = as.numeric(as.character(stem_background)))
+
+  plot_cum_deaths_100k <- function(sample_df, file_name) {
+    n_group      <- table(sample_df$stem_background)
+    group_labels <- c(paste0("Non-STEM (n = ", n_group[["0"]], ")"), paste0("STEM (n = ", n_group[["1"]], ")"))
+
+    df_100k <- sample_df %>%
+      tidyr::crossing(month = 1:12) %>%
+      left_join(deaths_month_2020, by = c("id_municipio", "month")) %>%
+      mutate(deaths = coalesce(deaths, 0L)) %>%
+      arrange(id_municipio, month) %>%
+      group_by(id_municipio) %>%
+      mutate(cum_deaths_100k = cumsum(deaths) / populacao * 100000) %>%
+      group_by(month, stem_background) %>%
+      summarise(cum_deaths = mean(cum_deaths_100k), .groups = "drop")
+
+    p <- ggplot(df_100k, aes(x = month, y = cum_deaths, shape = as.factor(stem_background), group = stem_background)) +
+      geom_line(aes(linetype = as.factor(stem_background)), linewidth = 0.5) +
+      geom_point(size = 2.5) +
+      scale_shape_manual(values = c("0" = 17, "1" = 15), labels = group_labels) +
+      scale_linetype_manual(values = c("0" = "solid", "1" = "solid"), labels = group_labels) +
+      scale_x_continuous(breaks = 1:12, labels = month_labels, expand = expansion(mult = 0.04)) +
+      scale_y_continuous(breaks = seq(0, 100, by = 10), expand = expansion(mult = 0.04)) +
+      labs(x = NULL, y = "Deaths per 100k inhabitants", shape = "Background", linetype = "Background") +
+      theme_classic(base_size = 10) +
+      theme(
+        panel.background     = element_rect(fill = "#fafafa", colour = NA),
+        axis.text            = element_text(size = 9, colour = "black"),
+        axis.line            = element_line(colour = "black", linewidth = 0.3),
+        axis.ticks           = element_line(colour = "black", linewidth = 0.3),
+        legend.position      = c(0.03, 0.98),
+        legend.justification = c("left", "top"),
+        legend.background    = element_blank(),
+        legend.key           = element_blank()
+      )
+
+    ggsave(filename = paste0(output_dir, "/figures/", file_name), plot = p, height = 4.0, width = 5.5, dpi = 600)
   }
+
+  # All 413 municipalities of the 2016 sample
+  plot_cum_deaths_100k(sample_2016, "mean_cumulative_deaths_100k_stem_background_2016.png")
+
+  # Only the 109 municipalities within the optimal bandwidth (|X| < 8.2 p.p.)
+  plot_cum_deaths_100k(sample_2016 %>% filter(abs(X) < 0.082), "mean_cumulative_deaths_100k_stem_background_2016_bw.png")
+
 # Regressions
 df_regs <- df_mean %>%
     group_by(id_municipio, sigla_uf, coorte, stem_background, tenure, X, idade, mulher, reeleito, instrucao, ideology_party) %>%
@@ -541,7 +578,8 @@ clear_geobr_cache <- function() {
 
 clear_geobr_cache()
 
-dados_mapa <- read_state(year=2015, showProgress = FALSE, simplified = FALSE, cache = FALSE)
+# Maps saved from geobr 2015 files (same as read_state(year = 2015, simplified = FALSE)), to avoid depending on IPEA's server
+dados_mapa <- readRDS(paste0(data_dir, "/raw/geobr_states_2015.rds"))
 
 sf2 <- states 
 
@@ -578,7 +616,8 @@ ggsave(
 
 clear_geobr_cache()
 
-mun <- read_municipality(year=2015, showProgress = FALSE, simplified = TRUE, cache = FALSE)
+# Same as read_municipality(year = 2015, simplified = TRUE)
+mun <- readRDS(paste0(data_dir, "/raw/geobr_municipalities_2015_simplified.rds"))
 
 mun <- mun %>% 
   rename(id_municipio = code_muni)
