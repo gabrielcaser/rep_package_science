@@ -483,6 +483,68 @@ if (file.exists("data/intermediary/2015_data.rds")) {
   cat("  data/intermediary/2015_data.rds not found — skipping placebo\n")
 }
 
+# ── 9a2. FIGURE S4: PLACEBO WITH 2015 SRAG MORTALITY ──────────────────────────
+cat("\n--- 9a2: Figure S4 (SRAG deaths 2015) ---\n")
+
+# Same outcome as Table S7 (df$Y_deaths_2015, built in 9a from data/intermediary/2015_data.rds):
+# SRAG deaths in 2015 per 100k inhabitants, all SRAG classifications (no COVID filter, since
+# there is no COVID in 2015). Municipalities with no 2015 notification are set to 0 in 9a.
+if ("Y_deaths_2015" %in% names(df)) {
+  suppressPackageStartupMessages(library(ggplot2))
+
+  # RD placebo estimate (same specification as column 1 of Table S7)
+  rd_s4 <- rdrobust(df$Y_deaths_2015, df$X, kernel=k, p=poli,
+                    bwselect="mserd", covs=covs_full)
+  h_s4  <- rd_s4$bws[1, 1]
+  est_s4 <- rd_s4$coef["Conventional",]
+  se_s4  <- rd_s4$se["Conventional",]
+  ci_s4  <- est_s4 + c(-1, 1) * qnorm(0.975) * se_s4     # 95% CI, same SE as Table S7
+  cat(sprintf("  MSERD: h=%.2f%%  N_eff=%d  coef=%.3f  SE=%.3f  p=%.3f  95%% CI=[%.3f, %.3f]\n",
+              100*h_s4, rd_s4$N_h[1] + rd_s4$N_h[2], est_s4, se_s4,
+              rd_s4$pv["Conventional",], ci_s4[1], ci_s4[2]))
+  cat(sprintf("  Robust bias-corrected 95%% CI=[%.3f, %.3f]\n", rd_s4$ci["Robust", 1], rd_s4$ci["Robust", 2]))
+
+  # Binned averages: 7 bins of 2 p.p. on each side of the cutoff
+  edges <- seq(-0.14, 0.14, by = 0.02)
+  bin   <- cut(df$X, breaks = edges, include.lowest = TRUE, right = FALSE)
+  bins  <- data.frame(x = tapply(df$X, bin, mean),
+                      y = tapply(df$Y_deaths_2015, bin, mean),
+                      n = as.vector(table(bin)))
+  write.csv(bins, "outputs/tables/figure_S4_bins.csv", row.names = FALSE)
+
+  # Local linear fit on each side of the cutoff (uniform kernel = OLS inside the bandwidth),
+  # with the 95% confidence band of the fitted line
+  fit_side <- function(left) {
+    d  <- df[if (left) df$X < 0 & df$X >= -h_s4 else df$X >= 0 & df$X <= h_s4, ]
+    m  <- lm(Y_deaths_2015 ~ X, data = d)
+    xs <- seq(if (left) -h_s4 else 0, if (left) 0 else h_s4, length.out = 50)
+    p  <- predict(m, data.frame(X = xs), interval = "confidence", level = 0.95)
+    data.frame(x = xs, y = p[, "fit"], lwr = p[, "lwr"], upr = p[, "upr"],
+               side = if (left) "left" else "right")
+  }
+  fits <- rbind(fit_side(TRUE), fit_side(FALSE))
+
+  fig_s4 <- ggplot() +
+    geom_vline(xintercept = 0, linetype = "dashed") +
+    geom_ribbon(data = fits, aes(x, ymin = lwr, ymax = upr, group = side),
+                fill = "grey70", alpha = 0.5) +
+    geom_line(data = fits, aes(x, y, group = side), linewidth = 0.6) +
+    geom_point(data = bins, aes(x, y), size = 2) +
+    scale_x_continuous(limits = c(-0.15, 0.15), breaks = c(-0.10, -0.05, 0, 0.05, 0.10),
+                       labels = c("-0.10", "-0.05", "0", "0.05", "0.10")) +
+    labs(x = "Vote margin (STEM candidate)", y = "SRAG deaths per 100,000 (2015)",
+         caption = sprintf("Note: RD estimate: %.2f (95%% CI: %.2f to %.2f), p = %.2f",
+                            est_s4, ci_s4[1], ci_s4[2], rd_s4$pv["Conventional",])) +
+    theme_classic(base_size = 11, base_family = "serif") +
+    theme(plot.caption = element_text(size = 8, hjust = 0, margin = margin(t = 6)))
+
+  ggsave("outputs/figures/figure_S4_placebo_srag_deaths_2015.png", fig_s4,
+         width = 5.5, height = 3.6, dpi = 300)
+  cat("    Saved: outputs/figures/figure_S4_placebo_srag_deaths_2015.png\n")
+} else {
+  cat("  Y_deaths_2015 not available (data/intermediary/2015_data.rds not found) — skipping Figure S4\n")
+}
+
 # ── 9b. ALTERNATIVE COVID OUTCOME WINDOWS (±15 and ±30 days) ─────────────────
 cat("\n--- 9b: Alternative outcome windows ---\n")
 
