@@ -510,7 +510,6 @@ if ("Y_deaths_2015" %in% names(df)) {
   bins  <- data.frame(x = tapply(df$X, bin, mean),
                       y = tapply(df$Y_deaths_2015, bin, mean),
                       n = as.vector(table(bin)))
-  write.csv(bins, "outputs/tables/figure_S4_bins.csv", row.names = FALSE)
 
   # Local linear fit on each side of the cutoff (uniform kernel = OLS inside the bandwidth),
   # with the 95% confidence band of the fitted line

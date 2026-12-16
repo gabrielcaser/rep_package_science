@@ -1,0 +1,26 @@
+\begin{table}[htbp]
+\centering
+\caption{Baseline balance around the electoral cutoff}
+\resizebox{0.95\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+ & (1) PC Income & (2) Log Pop. & (3) HDI & (4) Density & (5) \% Male Pop \\
+\midrule
+STEM Background & 4.33 & 0.23 & 0.02 & 55.82 & -0.35 \\
+SE & [2.64] & [0.33] & [0.01] & [38.93] & [0.46] \\
+p-value & 0.10 & 0.48 & 0.13 & 0.15 & 0.45 \\
+Eff. N obs. & 109 & 109 & 109 & 108 & 109 \\
+Bandwidth & 8.2\% & 8.2\% & 8.2\% & 8.2\% & 8.2\% \\
+\midrule
+ & (6) \% Health Spend. & (7) Doctors & (8) CHA Prog. & (9) Hosp. Beds & (10) Mun. Ideology \\
+\midrule
+STEM Background & 2.28 & 0.08 & 1.77 & 1.09 & -0.02 \\
+SE & [1.31] & [0.13] & [6.63] & [50.07] & [0.03] \\
+p-value & 0.08* & 0.57 & 0.79 & 0.98 & 0.49 \\
+Eff. N obs. & 109 & 109 & 109 & 109 & 109 \\
+Bandwidth & 8.2\% & 8.2\% & 8.2\% & 8.2\% & 8.2\% \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+\parbox{0.95\textwidth}{\footnotesize Note: RD estimates for pre-treatment municipal characteristics (conventional estimates, standard errors and p-values). Bandwidth is the MSERD bandwidth of the main death specification, applied to every outcome; state fixed effects, local linear polynomial, uniform kernel. Eff. N is smaller when an outcome is missing for a municipality in the window. Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}
+\end{table}

@@ -488,6 +488,42 @@ baseline_table_2 <- modelsummary(
 baseline_table_1
 baseline_table_2
 
+# ── Table S1 (appendix): baseline balance, both panels in ONE table ───────────
+# Same estimates as baseline_table_panel1/2.tex above (Conventional estimate, SE
+# and p-value; bandwidth = MSERD of the main death specification; state FE only),
+# arranged as in the appendix. Written to outputs/tables/table_S1_baseline_balance.tex
+s1_stars <- function(p) ifelse(p < 0.01, "***", ifelse(p < 0.05, "**", ifelse(p < 0.10, "*", "")))
+s1_col <- function(m) c(
+  est = sprintf("%.2f", m$coef[1]),
+  se  = sprintf("[%.2f]", m$se[1]),
+  p   = paste0(sprintf("%.2f", m$pv[1]), s1_stars(m$pv[1])),
+  n   = as.character(m$N_h[1] + m$N_h[2]),
+  bw  = paste0(round(m$bws[1, 1] * 100, 2), "%")
+)
+s1_models <- c(models_1, models_2)
+s1_labels <- c("PC Income", "Log Pop.", "HDI", "Density", "% Male Pop",
+               "% Health Spend.", "Doctors", "CHA Prog.", "Hosp. Beds", "Mun. Ideology")
+s1_tex <- function(x) gsub("%", "\\\\%", x)          # escape % for LaTeX
+s1_mat <- sapply(s1_models, s1_col)                       # 5 rows x 10 models
+colnames(s1_mat) <- s1_labels
+s1_panel <- function(idx) {
+  c(paste0(" & ", paste0("(", idx, ") ", s1_tex(s1_labels[idx]), collapse = " & "), " \\\\"),
+    "\\midrule",
+    paste0("STEM Background & ", paste(s1_tex(s1_mat["est", idx]), collapse = " & "), " \\\\"),
+    paste0("SE & ",           paste(s1_tex(s1_mat["se", idx]), collapse = " & "), " \\\\"),
+    paste0("p-value & ",      paste(s1_mat["p",   idx], collapse = " & "), " \\\\"),
+    paste0("Eff. N obs. & ",  paste(s1_mat["n",   idx], collapse = " & "), " \\\\"),
+    paste0("Bandwidth & ",    paste(s1_tex(s1_mat["bw", idx]), collapse = " & "), " \\\\"))
+}
+writeLines(c(
+  "\\begin{table}[htbp]", "\\centering",
+  "\\caption{Baseline balance around the electoral cutoff}",
+  "\\resizebox{0.95\\textwidth}{!}{%", "\\begin{tabular}{lccccc}", "\\toprule",
+  s1_panel(1:5), "\\midrule", s1_panel(6:10), "\\bottomrule", "\\end{tabular}}",
+  "\\par\\vspace{2pt}", "\\parbox{0.95\\textwidth}{\\footnotesize Note: RD estimates for pre-treatment municipal characteristics (conventional estimates, standard errors and p-values). Bandwidth is the MSERD bandwidth of the main death specification, applied to every outcome; state fixed effects, local linear polynomial, uniform kernel. Eff. N is smaller when an outcome is missing for a municipality in the window. Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}",
+  "\\end{table}"),
+  "outputs/tables/table_S1_baseline_balance.tex")
+
 # Personal charact
 
 mulher   <- rdrobust(df$mulher,         df$X, p = poli, kernel = k, h = optimal_bw,  covs = covs_base)
