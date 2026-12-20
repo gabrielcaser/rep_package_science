@@ -566,6 +566,7 @@ colnames(s2_mat) <- s2_labels
 writeLines(c(
   "\\begin{table}[htbp]", "\\centering",
   "\\caption{STEM candidates' personal characteristics --- RD estimates}",
+  "\\label{tab:si_personal_char}",
   "\\resizebox{0.95\\textwidth}{!}{%", "\\begin{tabular}{lccccc}", "\\toprule",
   paste0(" & ", paste0("(", seq_along(s2_labels), ") ", s2_labels, collapse = " & "), " \\\\"),
   "\\midrule",
