@@ -1,0 +1,26 @@
+\begin{table}[htbp]
+\centering
+\caption{Duration of prior STEM occupational experience and cumulative COVID-19 deaths per 100,000 inhabitants}
+\label{tab:si_tenure_moderation}
+\footnotesize
+\resizebox{\ifdim\width>0.95\textwidth 0.95\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & Top 3 & Top 3 & Top 2 & Top 2 & Top 1 & Top 1 \\
+ & (1) & (2) & (3) & (4) & (5) & (6) \\
+\midrule
+STEM Background & 21.556*** & 18.838** & 23.203** & 19.982** &  &  \\
+ & (7.383) & (8.754) & (9.217) & (9.955) &  &  \\
+STEM $\times$ Scientific Intensity & $-$3.861** & $-$3.882** & $-$3.810** & $-$3.871** &  &  \\
+ & (1.693) & (1.776) & (1.647) & (1.757) &  &  \\
+Scientific Intensity &  &  &  &  & $-$4.776*** & $-$5.515*** \\
+ &  &  &  &  & (1.345) & (1.527) \\
+\midrule
+Num. Obs. & 413 & 413 & 338 & 338 & 164 & 164 \\
+Leader Controls & No & Yes & No & Yes & No & Yes \\
+State FE & Yes & Yes & Yes & Yes & Yes & Yes \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+\parbox{0.95\textwidth}{\footnotesize Note: Ordinary least squares regressions, not regression discontinuity estimates. Years of prior STEM occupational experience are measured over 2003--2015; SD = 2.91 years. Three nested election samples: ``Top 3'' (any STEM candidate among the top three), ``Top 2'' (STEM candidate among the top two), ``Top 1'' (STEM candidate won). Leader controls: gender, ideology, incumbency status, education. State fixed effects included. Heteroskedasticity-robust (HC1) standard errors clustered by state in parentheses. Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01. These estimates are supportive heterogeneity evidence; causal identification rests on the regression discontinuity design in Table 1 of the main text.}
+\end{table}
