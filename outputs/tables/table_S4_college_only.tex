@@ -1,0 +1,23 @@
+\begin{table}[htbp]
+\centering
+\caption{STEM leadership and COVID-19 deaths: college graduates only}
+\label{tab:si_edu7_cohorts}
+\footnotesize
+\resizebox{\ifdim\width>0.95\textwidth 0.95\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{2016 cohort} & \multicolumn{3}{c}{2020 cohort} \\ \cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Bandwidth & Coef. & p & Eff. N & Coef. & p & Eff. N \\
+\midrule
+$h$ = 8.2\% & $-$13.3 & 0.537 & 76 & $-$34.5 & 0.274 & 90 \\
+$h$ = 9\% & $-$23.3 & 0.254 & 83 & $-$44.0 & 0.147 & 95 \\
+$h$ = 10\% & $-$15.2 & 0.457 & 93 & $-$62.2** & 0.036 & 103 \\
+\midrule
+N & \multicolumn{3}{c}{263} & \multicolumn{3}{c}{339} \\
+STEM & \multicolumn{3}{c}{143} & \multicolumn{3}{c}{184} \\
+Mean & \multicolumn{3}{c}{126.4} & \multicolumn{3}{c}{131.3} \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+\parbox{0.95\textwidth}{\footnotesize Note: Sample restricted to municipalities where the elected mayor has complete higher education. Education is omitted from controls. The 2016 cohort covers deaths from February 2020 through February 2021. The 2020 cohort covers deaths from March 2021 through December 2021. Controls include party ideology, incumbency, and state fixed effects. Local linear polynomial and uniform kernel. Conventional estimates and p-values are reported. Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}
+\end{table}

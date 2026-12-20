@@ -355,6 +355,51 @@ do.call(modelsummary, c(list(r20_edu7,
   ms_args))
 cat("    Saved: outputs/tables/supp_edu7_2020.tex\n")
 
+# Table S4 (appendix layout): conventional estimates; bandwidths are read from the fitted models.
+# Controls here are state fixed effects, party ideology and incumbency (no gender): this is the
+# specification that reproduces the values printed in the appendix. Adding gender (run_edu7 above)
+# gives slightly different 2016 and much smaller 2020 estimates.
+s4_fit <- function(d, bw) {
+  sf <- factor(d$sigla_uf)
+  cv <- cbind(model.matrix(~ sf + 0), 1, d$ideology_party, as.numeric(d$reeleito))
+  rdrobust(d$Y_deaths_sivep, d$X, kernel = k, p = poli, h = bw, covs = cv)
+}
+s4_cell <- function(m) c(
+  paste0(gsub("-", "$-$", sprintf("%.1f", m$coef[1]), fixed = TRUE), rd_stars(m$pv[1])),
+  sprintf("%.3f", m$pv[1]),
+  as.character(m$N_h[1] + m$N_h[2]))
+s4_d16 <- df[df$instrucao == 7, ]
+s4_d20 <- df_2020[df_2020$instrucao == 7, ]
+s4_m16 <- lapply(r16_edu7, function(m) s4_fit(s4_d16, m$bws[1, 1]))
+s4_m20 <- lapply(r20_edu7, function(m) s4_fit(s4_d20, m$bws[1, 1]))
+s4_rows <- sapply(seq_along(s4_m16), function(i) {
+  bw <- paste0("$h$ = ", rd_tex(paste0(round(s4_m16[[i]]$bws[1, 1] * 100, 1), "%")))
+  paste0(bw, " & ", paste(c(s4_cell(s4_m16[[i]]), s4_cell(s4_m20[[i]])), collapse = " & "), " \\\\")
+})
+writeLines(c(
+  "\\begin{table}[htbp]", "\\centering",
+  "\\caption{STEM leadership and COVID-19 deaths: college graduates only}",
+  "\\label{tab:si_edu7_cohorts}",
+  "\\footnotesize",
+  "\\resizebox{\\ifdim\\width>0.95\\textwidth 0.95\\textwidth\\else\\width\\fi}{!}{%",
+  "\\begin{tabular}{lcccccc}", "\\toprule",
+  " & \\multicolumn{3}{c}{2016 cohort} & \\multicolumn{3}{c}{2020 cohort} \\\\ \\cmidrule(lr){2-4} \\cmidrule(lr){5-7}",
+  "Bandwidth & Coef. & p & Eff. N & Coef. & p & Eff. N \\\\",
+  "\\midrule", s4_rows, "\\midrule",
+  paste0("N & \\multicolumn{3}{c}{", nrow(s4_d16), "} & \\multicolumn{3}{c}{", nrow(s4_d20), "} \\\\"),
+  paste0("STEM & \\multicolumn{3}{c}{", sum(s4_d16$T), "} & \\multicolumn{3}{c}{", sum(s4_d20$T), "} \\\\"),
+  paste0("Mean & \\multicolumn{3}{c}{", sprintf("%.1f", mean(s4_d16$Y_deaths_sivep)), "} & \\multicolumn{3}{c}{",
+         sprintf("%.1f", mean(s4_d20$Y_deaths_sivep)), "} \\\\"),
+  "\\bottomrule", "\\end{tabular}}", "\\par\\vspace{2pt}",
+  paste0("\\parbox{0.95\\textwidth}{\\footnotesize Note: Sample restricted to municipalities where the elected mayor has complete higher education. ",
+         "Education is omitted from controls. The 2016 cohort covers deaths from February 2020 through February 2021. ",
+         "The 2020 cohort covers deaths from March 2021 through December 2021. ",
+         "Controls include party ideology, incumbency, and state fixed effects. Local linear polynomial and uniform kernel. ",
+         "Conventional estimates and p-values are reported. Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}"),
+  "\\end{table}"),
+  "outputs/tables/table_S4_college_only.tex")
+cat("    Saved: outputs/tables/table_S4_college_only.tex\n")
+
 # ── 8b. RESIDUALIZED STEM TREATMENT ──────────────────────────────────────────
 cat("\n--- 8b: Residualized STEM treatment ---\n")
 
