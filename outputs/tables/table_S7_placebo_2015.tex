@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+\centering
+\caption{Placebo test: pre-election SRAG mortality (2015), RD estimates}
+\label{tab:si_placebo_2015}
+\footnotesize
+\resizebox{\ifdim\width>0.95\textwidth 0.95\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+ & (1) & (2) & (3) & (4) & (5) \\
+\midrule
+STEM Background & 0.03 & 0.62 & 0.41 & 0.16 & 0.05 \\
+SE & [0.16] & [0.24] & [0.19] & [0.19] & [0.12] \\
+p-value & 0.84 & $<$0.01*** & 0.03** & 0.42 & 0.67 \\
+\midrule
+Eff. N obs. & 149 & 96 & 107 & 121 & 413 \\
+Bandwidth & 10.76\% & 7\% & 8\% & 9\% & 100\% \\
+Type of Bandwidth & Optimal & Fixed & Fixed & Fixed & Full \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+\parbox{0.95\textwidth}{\footnotesize Note: RD estimates use pre-election SRAG (Severe Acute Respiratory Syndrome) deaths per 100,000 inhabitants in 2015 as a placebo outcome (all SRAG classifications; municipalities with no 2015 notification set to zero). Column (1) uses the MSERD-optimal bandwidth for this outcome; columns (2)--(5) use fixed bandwidths. Conventional estimates, standard errors (in brackets) and p-values are reported. All specifications include state fixed effects and mayor characteristic controls (N = 413 municipalities). Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}
+\end{table}

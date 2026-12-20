@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+\centering
+\caption{Robustness: deaths counted to 30 days after baseline end date}
+\label{tab:si_window_plus30}
+\footnotesize
+\resizebox{\ifdim\width>0.95\textwidth 0.95\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+ & (1) & (2) & (3) & (4) & (5) \\
+\midrule
+STEM Background & -52.91 & -53.46 & -47.28 & -48.58 & -14.06 \\
+SE & [19.23] & [19.76] & [18.96] & [18.76] & [11.53] \\
+p-value & $<$0.01*** & $<$0.01*** & 0.01** & $<$0.01*** & 0.22 \\
+\midrule
+Eff. N obs. & 108 & 96 & 107 & 121 & 413 \\
+Bandwidth & 8.09\% & 7\% & 8\% & 9\% & 100\% \\
+Type of Bandwidth & Optimal & Fixed & Fixed & Fixed & Full \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+\parbox{0.95\textwidth}{\footnotesize Note: Outcome window extended by 30 days relative to the February 28 baseline. Same sample and specification as the main table (N = 413 municipalities); state fixed effects and mayor characteristic controls. Conventional estimates, standard errors (in brackets) and p-values are reported. Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}
+\end{table}

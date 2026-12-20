@@ -53,11 +53,10 @@ run_rdrobust_models <- function(df, state.d, year.d, poli, k, janela, outcome) {
 for (covid_suffix in covid_suffixes) {
   
   # Update the data file name with the current suffix
-  if (stem_definition == "strict") {
-    data_file <- paste0("rdd_data_college_mayors_only_2016_strict_definition_", covid_suffix, ".rds")
-  } else {
-    data_file <- paste0("rdd_data_college_mayors_only_2016_broad_definition_", covid_suffix, ".rds")
-  }
+  # Same sample as the main analysis (non_stem_college = "all", 2016 cohort),
+  # not the college-mayors-only sample (N = 192)
+  data_file <- paste0("rdd_data_", non_stem_college, "_", cohort_filter, stem_definition,
+                      "_definition_", covid_suffix, ".rds")
   
   print(paste0("Processing robustness check for: ", covid_suffix))
   
@@ -192,6 +191,36 @@ ms_args <- list(
   coef_omit = "Corrected|Conventional",
   gof_omit  = "BIC|AIC|Log.Lik.|Adj.R2|R2|RMSE|Std.Errors"
 )
+
+# Appendix-style table (Tables S7-S11): conventional RD estimate, SE and p-value,
+# effective N, bandwidth and bandwidth type for the five specifications
+rd_stars <- function(p) ifelse(p < 0.01, "***", ifelse(p < 0.05, "**", ifelse(p < 0.10, "*", "")))
+rd_tex   <- function(x) gsub("%", "\\\\%", x)
+write_rd_table <- function(models, file, caption, label, note,
+                           types = c("Optimal", "Fixed", "Fixed", "Fixed", "Full")) {
+  col <- function(m) c(
+    est = sprintf("%.2f", m$coef[1]),
+    se  = sprintf("[%.2f]", m$se[1]),
+    p   = paste0(ifelse(m$pv[1] < 0.01, "$<$0.01", sprintf("%.2f", m$pv[1])), rd_stars(m$pv[1])),
+    n   = as.character(m$N_h[1] + m$N_h[2]),
+    bw  = rd_tex(paste0(round(m$bws[1, 1] * 100, 2), "%")))
+  mat  <- sapply(models, col)
+  rows <- c("STEM Background", "SE", "p-value", "Eff. N obs.", "Bandwidth")
+  body <- vapply(seq_along(rows), function(i)
+    paste0(rows[i], " & ", paste(mat[i, ], collapse = " & "), " \\\\"), character(1))
+  writeLines(c(
+    "\\begin{table}[htbp]", "\\centering",
+    paste0("\\caption{", caption, "}"),
+    paste0("\\label{", label, "}"),
+    "\\footnotesize", "\\resizebox{\\ifdim\\width>0.95\\textwidth 0.95\\textwidth\\else\\width\\fi}{!}{%", "\\begin{tabular}{lccccc}", "\\toprule",
+    paste0(" & ", paste0("(", seq_along(models), ")", collapse = " & "), " \\\\"),
+    "\\midrule", body[1:3], "\\midrule", body[4:5],
+    paste0("Type of Bandwidth & ", paste(types, collapse = " & "), " \\\\"),
+    "\\bottomrule", "\\end{tabular}}", "\\par\\vspace{2pt}",
+    paste0("\\parbox{0.95\\textwidth}{\\footnotesize Note: ", note, " Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}"),
+    "\\end{table}"), file)
+  cat(sprintf("    Saved: %s\n", file))
+}
 
 # ── 2. LOAD MAIN DATA ─────────────────────────────────────────────────────────
 df      <- readRDS(paste(data_dir, "/final/", data_regs, sep = ""))
@@ -474,9 +503,19 @@ if (file.exists("data/intermediary/2015_data.rds")) {
         `Model 5`=c("Fixed","Yes","Yes"),   check.names=FALSE)),
       ms_args))
     cat(sprintf("    Saved: outputs/tables/supp_placebo_%s.tex\n", label))
+    invisible(mods)
   }
 
-  run_placebo(df$Y_deaths_2015, "deaths_2015")
+  mods_s7 <- run_placebo(df$Y_deaths_2015, "deaths_2015")
+
+  # Table S7 (appendix layout): same sample as the main analysis (N = 413)
+  write_rd_table(mods_s7, "outputs/tables/table_S7_placebo_2015.tex",
+    caption = "Placebo test: pre-election SRAG mortality (2015), RD estimates",
+    label   = "tab:si_placebo_2015",
+    note    = paste0("RD estimates use pre-election SRAG (Severe Acute Respiratory Syndrome) deaths per 100,000 inhabitants in 2015 as a placebo outcome (all SRAG classifications; municipalities with no 2015 notification set to zero). ",
+                     "Column (1) uses the MSERD-optimal bandwidth for this outcome; columns (2)--(5) use fixed bandwidths. ",
+                     "Conventional estimates, standard errors (in brackets) and p-values are reported. ",
+                     "All specifications include state fixed effects and mayor characteristic controls (N = ", nrow(df), " municipalities)."))
   run_placebo(df$Y_hosp_2015,   "hosp_2015")
 
 } else {
@@ -551,7 +590,10 @@ window_suffixes <- c("minus30", "minus15", "plus15", "plus30")
 window_labels   <- c("-30 days", "-15 days", "+15 days", "+30 days")
 
 for (i in seq_along(window_suffixes)) {
-  fname <- paste0("rdd_data_all_2016_broad_definition_", window_suffixes[i], ".rds")
+  # Main sample (non_stem_college = "all"), 2016 cohort, window-specific outcome
+  fname <- file.path(data_dir, "final",
+                     paste0("rdd_data_", non_stem_college, "_", cohort_filter, stem_definition,
+                            "_definition_", window_suffixes[i], ".rds"))
 
   if (!file.exists(fname)) {
     cat(sprintf("  %s: file not found — skipping\n", window_labels[i]))
@@ -586,16 +628,19 @@ for (i in seq_along(window_suffixes)) {
                 r$pv["Conventional",], r$N_h[1]+r$N_h[2], sig))
   }
 
-  do.call(modelsummary, c(list(mods_w,
-    output = paste0("outputs/tables/supp_window_", window_suffixes[i], ".tex"),
-    title  = paste0("RD estimates — outcome window ", window_labels[i]),
-    add_rows = data.frame(
-      term=c("Type of Bandwidth","State FE","Mayor controls"),
-      `Model 1`=c("Optimal","Yes","Yes"), `Model 2`=c("Fixed","Yes","Yes"),
-      `Model 3`=c("Fixed","Yes","Yes"),   `Model 4`=c("Fixed","Yes","Yes"),
-      `Model 5`=c("Fixed","Yes","Yes"),   check.names=FALSE)),
-    ms_args))
-  cat(sprintf("    Saved: outputs/tables/supp_window_%s.tex\n", window_suffixes[i]))
+  # Tables S8-S11 (appendix layout)
+  s_id   <- c(minus30 = "S11", minus15 = "S10", plus15 = "S8", plus30 = "S9")[[window_suffixes[i]]]
+  w_days <- c(minus30 = 30, minus15 = 15, plus15 = 15, plus30 = 30)[[window_suffixes[i]]]
+  w_dir  <- ifelse(grepl("plus", window_suffixes[i]), "extended", "shortened")
+  write_rd_table(mods_w,
+    file    = paste0("outputs/tables/table_", s_id, "_window_", window_suffixes[i], ".tex"),
+    caption = paste0("Robustness: deaths counted to ", w_days, " days ",
+                     ifelse(w_dir == "extended", "after", "before"), " baseline end date"),
+    label   = paste0("tab:si_window_", window_suffixes[i]),
+    note    = paste0("Outcome window ", w_dir, " by ", w_days,
+                     " days relative to the February 28 baseline. Same sample and specification as the main table ",
+                     "(N = ", nrow(df_w), " municipalities); state fixed effects and mayor characteristic controls. ",
+                     "Conventional estimates, standard errors (in brackets) and p-values are reported."))
 }
 
 cat("\n=== ALL SUPPLEMENTARY METHODS 7–9 COMPLETE ===\n")
