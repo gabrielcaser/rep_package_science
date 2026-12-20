@@ -496,7 +496,7 @@ s1_stars <- function(p) ifelse(p < 0.01, "***", ifelse(p < 0.05, "**", ifelse(p 
 s1_col <- function(m) c(
   est = sprintf("%.2f", m$coef[1]),
   se  = sprintf("[%.2f]", m$se[1]),
-  p   = paste0(sprintf("%.2f", m$pv[1]), s1_stars(m$pv[1])),
+  p   = paste0(ifelse(m$pv[1] < 0.01, "$<$0.01", sprintf("%.2f", m$pv[1])), s1_stars(m$pv[1])),
   n   = as.character(m$N_h[1] + m$N_h[2]),
   bw  = paste0(round(m$bws[1, 1] * 100, 2), "%")
 )
@@ -554,6 +554,30 @@ teste_chr <- modelsummary(models,
             # align = paste(rep("c", length(models) + 1), collapse = ""))
 
 teste_chr
+
+# ── Table S2 (appendix): STEM candidates' personal characteristics ────────────
+# Same estimates as personal_char.tex above (Conventional estimate, SE and p-value; bandwidth =
+# MSERD of the main death specification; state FE only), in the layout of the appendix
+# (reuses s1_col / s1_tex from the Table S1 block). Written to outputs/tables/table_S2_personal_char.tex
+s2_models <- list(mulher, reeleito, idade, ens.sup, ideology)
+s2_labels <- c("Women", "Incumbent", "Age", "Education", "Party ideology")
+s2_mat <- sapply(s2_models, s1_col)                       # 5 rows x 5 models
+colnames(s2_mat) <- s2_labels
+writeLines(c(
+  "\\begin{table}[htbp]", "\\centering",
+  "\\caption{STEM candidates' personal characteristics --- RD estimates}",
+  "\\resizebox{0.95\\textwidth}{!}{%", "\\begin{tabular}{lccccc}", "\\toprule",
+  paste0(" & ", paste0("(", seq_along(s2_labels), ") ", s2_labels, collapse = " & "), " \\\\"),
+  "\\midrule",
+  paste0("STEM Background & ", paste(s1_tex(s2_mat["est", ]), collapse = " & "), " \\\\"),
+  paste0("SE & ",             paste(s1_tex(s2_mat["se",  ]), collapse = " & "), " \\\\"),
+  paste0("p-value & ",        paste(s2_mat["p",  ], collapse = " & "), " \\\\"),
+  paste0("Eff. N obs. & ",    paste(s2_mat["n",  ], collapse = " & "), " \\\\"),
+  paste0("Bandwidth & ",      paste(s1_tex(s2_mat["bw", ]), collapse = " & "), " \\\\"),
+  "\\bottomrule", "\\end{tabular}}",
+  "\\par\\vspace{2pt}", "\\parbox{0.95\\textwidth}{\\footnotesize Note: RD estimates for predetermined leader characteristics (conventional estimates, standard errors and p-values). Ideology: negative = left-leaning, positive = right-leaning. Bandwidth is the MSERD bandwidth of the main death specification, applied to every outcome; state fixed effects, local linear polynomial, uniform kernel. Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}",
+  "\\end{table}"),
+  "outputs/tables/table_S2_personal_char.tex")
 #gt::gtsave(teste_chr, filename =  "outputs/tables/personal_char.tex")
 
 
