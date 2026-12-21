@@ -506,7 +506,7 @@ cat("    Saved: outputs/tables/table_S5_resid_stem.tex\n")
 # ── 8c. STEM × EDUCATION INTERACTION ─────────────────────────────────────────
 cat("\n--- 8c: STEM x Education interaction (h=8.2%, N=109) ---\n")
 
-df_bw      <- df[abs(df$X) <= 0.082, ]
+df_bw      <- df[abs(df$X) <= bws_sens[2], ]   # main MSE-optimal bandwidth (8.2%)
 state.f_bw <- factor(df_bw$sigla_uf)
 state.d_bw <- model.matrix(~ state.f_bw + 0)
 edu_c      <- df_bw$instrucao - mean(df_bw$instrucao)
@@ -555,6 +555,31 @@ datasummary_df(tab_8c,
   output = "outputs/tables/supp_stem_edu_interaction.tex",
   title  = "STEM $\\times$ Education Interaction (OLS, h=8.2\\%, bootstrap SE)")
 cat("    Saved: outputs/tables/supp_stem_edu_interaction.tex\n")
+
+# Table S6 (appendix layout): OLS interaction within the main bandwidth, bootstrap SE and p
+s6_rows <- sapply(1:3, function(i) paste0(
+  c("STEM", "Education, centered", "STEM $\\times$ education")[i], " & ",
+  gsub("-", "$-$", sprintf("%.2f", coefs_int[i]), fixed = TRUE), " & ",
+  sprintf("%.2f", boot_se[i]), " & ", sprintf("%.3f", boot_p[i]), " \\\\"))
+writeLines(c(
+  "\\begin{table}[htbp]", "\\centering",
+  "\\caption{Education-based heterogeneity in the STEM leadership effect}",
+  "\\label{tab:si_edu_interaction}",
+  "\\footnotesize",
+  "\\resizebox{\\ifdim\\width>0.95\\textwidth 0.95\\textwidth\\else\\width\\fi}{!}{%",
+  "\\begin{tabular}{lccc}", "\\toprule",
+  "Term & Coefficient & Bootstrap SE & Bootstrap p \\\\", "\\midrule",
+  s6_rows, "\\midrule",
+  "State fixed effects and leader controls & \\multicolumn{3}{c}{Yes} \\\\",
+  "Local linear margin control & \\multicolumn{3}{c}{Yes} \\\\",
+  "\\bottomrule", "\\end{tabular}}", "\\par\\vspace{2pt}",
+  paste0("\\parbox{0.95\\textwidth}{\\footnotesize Note: OLS within the h = ", round(bws_sens[2] * 100, 1), "\\% bandwidth, N = ", n_bw,
+         ". Leader controls are gender, party ideology, incumbency, age and age squared. Education is demeaned within the sample. ",
+         "Bootstrap SEs and p values are based on ", B, " replications with replacement (seed 42). ",
+         "Dependent variable: cumulative COVID-19 deaths per 100,000.}"),
+  "\\end{table}"),
+  "outputs/tables/table_S6_edu_interaction.tex")
+cat("    Saved: outputs/tables/table_S6_edu_interaction.tex\n")
 
 ################################################################################
 # SUPPLEMENTARY METHODS 9: ROBUSTNESS CHECKS

@@ -1,0 +1,21 @@
+\begin{table}[htbp]
+\centering
+\caption{Education-based heterogeneity in the STEM leadership effect}
+\label{tab:si_edu_interaction}
+\footnotesize
+\resizebox{\ifdim\width>0.95\textwidth 0.95\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Term & Coefficient & Bootstrap SE & Bootstrap p \\
+\midrule
+STEM & $-$41.21 & 33.44 & 0.233 \\
+Education, centered & $-$1.95 & 5.77 & 0.764 \\
+STEM $\times$ education & 10.28 & 15.18 & 0.494 \\
+\midrule
+State fixed effects and leader controls & \multicolumn{3}{c}{Yes} \\
+Local linear margin control & \multicolumn{3}{c}{Yes} \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+\parbox{0.95\textwidth}{\footnotesize Note: OLS within the h = 8.2\% bandwidth, N = 109. Leader controls are gender, party ideology, incumbency, age and age squared. Education is demeaned within the sample. Bootstrap SEs and p values are based on 2000 replications with replacement (seed 42). Dependent variable: cumulative COVID-19 deaths per 100,000.}
+\end{table}
