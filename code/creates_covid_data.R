@@ -4,7 +4,6 @@
 
 formato_data <- "%d/%m/%Y" # defining date type
 
-library(bigrquery) # for BigQuery access
 
 # defining data types
 

@@ -12,18 +12,12 @@ df_population <- df_population %>%
   summarise(coorte = as.double(coorte), populacao, id_municipio = as.character(id_municipio), sigla_uf)
 
 # Load general municipality deaths from SIM for 2015 as placebo
-library(bigrquery)
-project_id <- "econometria-314719"
-query_general_deaths_2015 <- "
-SELECT
-  SUBSTR(id_municipio, 1, 6) AS id_municipio,
-  numero_obitos
-FROM `basedosdados.br_ms_sim.municipio`
-WHERE ano = 2015
-"
-df_general_deaths_2015 <- bq_table_download(bq_project_query(project_id, query_general_deaths_2015)) %>%
-  mutate(id_municipio = as.character(id_municipio),
-         general_deaths_2015 = as.numeric(numero_obitos)) %>%
+# Source: Ministry of Health, Mortality Information System (SIM), obtained via Base dos Dados
+# (BigQuery table `basedosdados.br_ms_sim.municipio`, ano = 2015, id_municipio truncated to its first 6 digits).
+# The extract is stored locally, so no BigQuery access is needed to run this script.
+df_general_deaths_2015 <- read.csv(paste0(data_dir, "/raw/sim_general_deaths_2015.csv"),
+                                   colClasses = c(id_municipio = "character")) %>%
+  mutate(general_deaths_2015 = as.numeric(numero_obitos)) %>%
   select(id_municipio, general_deaths_2015)
 
 # Define date adjustments to create different datasets
@@ -108,60 +102,15 @@ for (days_adjustment in date_adjustments) {
 rm(sivep_full, sivep)
 
 # Process 2015 data for placebo
-
-project_id <- "econometria-314719"
-
-query_2015 <- "
-SELECT 
-  id_municipio_6_notificacao AS id_municipio,
-  data_primeiros_sintomas AS DT_SIN_PRI,
-  evolucao_caso AS EVOLUCAO,
-  internacao AS HOSPITAL,
-  classificacao_final AS CLASSI_FIN
-FROM `basedosdados.br_ms_sinan.microdados_influenza_srag`
-WHERE ano = 2015
-"
-
-sivep_2015_full <- bq_table_download(bq_project_query(project_id, query_2015))
-
-# Process similar to COVID
-sivep_2015_full <- sivep_2015_full %>%
-  mutate(CLASSI_FIN = recode(CLASSI_FIN,
-                             "1" = "Influenza",
-                             "2" = "Outros vírus",
-                             "3" = "Outros agentes",
-                             "4" = "Não especificado",
-                             "5" = "COVID-19",
-                             .default = as.character(CLASSI_FIN)
-  )) %>%
-  mutate(EVOLUCAO = recode(EVOLUCAO,
-                           "1" = "Cura",
-                           "2" = "Óbito",
-                           "3" = "Óbito por outras causas",
-                           "9" = "Ignorado",
-                           .default = as.character(EVOLUCAO)
-  )) %>%
-  mutate(HOSPITAL = recode(HOSPITAL,
-                           "1" = "Sim",
-                           "2" = "Não",
-                           "9" = "Ignorado",
-                           .default = as.character(HOSPITAL)
-  )) %>%
-  mutate(EVOLUCAO = replace_na(EVOLUCAO, "Em andamento")) %>%
-  mutate(id_municipio = as.character(id_municipio))
-
-# Aggregate for 2015 data (for placebo, assign to coorte 2016)
-sivep_2015 <- sivep_2015_full %>%
-  filter(EVOLUCAO == "Óbito" | HOSPITAL == "Sim") %>%
-  group_by(id_municipio) %>%
-  summarise(deaths = sum(EVOLUCAO == "Óbito", na.rm = TRUE),
-            hosp = sum(HOSPITAL == "Sim", na.rm = TRUE),
-            coorte = 2016) %>%  # Assign to 2016 for placebo
-  arrange(desc(deaths))
-
-# Rename columns
-sivep_2015 <- sivep_2015 %>% 
-  rename(deaths_sivep = deaths, hosp_sivep = hosp)
+# Source: SINAN SRAG/influenza surveillance microdata for 2015, obtained via Base dos Dados
+# (BigQuery table `basedosdados.br_ms_sinan.microdados_influenza_srag`, ano = 2015).
+# The local file holds the municipality-level counts of notified SRAG cases: deaths (evolucao_caso == 2)
+# and hospitalizations (internacao == 1) among cases that ended in death or were hospitalized, all classifications.
+# Municipalities with no such case in 2015 are absent (set to zero in the regressions).
+sivep_2015 <- read.csv(paste0(data_dir, "/raw/sinan_srag_2015_by_municipality.csv"),
+                       colClasses = c(id_municipio = "character")) %>%
+  mutate(coorte = 2016) %>%  # Assign to 2016 for placebo
+  arrange(desc(deaths_sivep))
 
 # Create delta outcomes (though not used for placebo)
 sivep_2015 <- sivep_2015 %>%
@@ -181,4 +130,4 @@ sivep_2015 <- sivep_2015 %>%
 saveRDS(sivep_2015, paste0(data_dir, "/intermediary/2015_data.rds"))
 
 # Clean up
-rm(sivep_2015_full, sivep_2015, df_population_2015)
+rm(sivep_2015, df_population_2015)
