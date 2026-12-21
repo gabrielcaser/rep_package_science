@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\caption{Residualized STEM treatment: education component removed}
+\label{tab:si_edu_resid}
+\footnotesize
+\resizebox{\ifdim\width>0.95\textwidth 0.95\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Bandwidth & Coefficient & Std. error & p value & Eff. N \\
+\midrule
+$h$ = 7\% & $-$42.02 & 34.86 & 0.228 & 22 \\
+$h$ = 8.2\% & $-$38.17 & 34.08 & 0.263 & 31 \\
+$h$ = 9\% & $-$36.22 & 31.36 & 0.248 & 37 \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+\parbox{0.95\textwidth}{\footnotesize Note: Treatment variable is the residual from regressing the STEM indicator on education level and state fixed effects, and it is the running variable of these fits (cutoff at zero). Controls include age, age squared, gender, incumbency, ideology, and state fixed effects. Uniform kernel and local linear polynomial. Conventional estimates, standard errors and p values.}
+\end{table}

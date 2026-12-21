@@ -444,8 +444,8 @@ cat(sprintf("  Corr(T, edu) = %.3f | Corr(T_resid, edu) = %.8f\n",
             cor(df$T, df$instrucao), cor(T_resid, df$instrucao)))
 
 resid_results <- list()
-for (bw in c(0.07, 0.082, 0.09)) {
-  lbl <- paste0("h=", bw*100, "%")
+for (bw in bws_sens) {   # 7%, main MSE-optimal bandwidth (8.2%), 9%, as in the S3 table
+  lbl <- paste0("h=", round(bw*100, 1), "%")
   tryCatch({
     r <- rdrobust(df$Y_deaths_sivep, T_resid, kernel=k, p=poli, h=bw, covs=covs_no_edu)
     resid_results[[lbl]] <- r
@@ -477,6 +477,31 @@ if (length(resid_results) > 0) {
     ms_args))
   cat("    Saved: outputs/tables/supp_resid_stem.tex\n")
 }
+
+# Table S5 (appendix layout): conventional estimates; bandwidths read from the fitted models.
+# The residualized treatment T_resid is the running variable of these rdrobust fits (cutoff 0).
+s5_m <- unname(resid_results)
+s5_rows <- sapply(s5_m, function(m) paste0(
+  "$h$ = ", rd_tex(paste0(round(m$bws[1, 1] * 100, 1), "%")), " & ",
+  gsub("-", "$-$", sprintf("%.2f", m$coef[1]), fixed = TRUE), " & ",
+  sprintf("%.2f", m$se[1]), " & ", sprintf("%.3f", m$pv[1]), " & ",
+  m$N_h[1] + m$N_h[2], " \\\\"))
+writeLines(c(
+  "\\begin{table}[htbp]", "\\centering",
+  "\\caption{Residualized STEM treatment: education component removed}",
+  "\\label{tab:si_edu_resid}",
+  "\\footnotesize",
+  "\\resizebox{\\ifdim\\width>0.95\\textwidth 0.95\\textwidth\\else\\width\\fi}{!}{%",
+  "\\begin{tabular}{lcccc}", "\\toprule",
+  "Bandwidth & Coefficient & Std. error & p value & Eff. N \\\\", "\\midrule",
+  s5_rows, "\\bottomrule", "\\end{tabular}}", "\\par\\vspace{2pt}",
+  paste0("\\parbox{0.95\\textwidth}{\\footnotesize Note: Treatment variable is the residual from regressing the STEM indicator ",
+         "on education level and state fixed effects, and it is the running variable of these fits (cutoff at zero). ",
+         "Controls include age, age squared, gender, incumbency, ideology, and state fixed effects. ",
+         "Uniform kernel and local linear polynomial. Conventional estimates, standard errors and p values.}"),
+  "\\end{table}"),
+  "outputs/tables/table_S5_resid_stem.tex")
+cat("    Saved: outputs/tables/table_S5_resid_stem.tex\n")
 
 # ── 8c. STEM × EDUCATION INTERACTION ─────────────────────────────────────────
 cat("\n--- 8c: STEM x Education interaction (h=8.2%, N=109) ---\n")
