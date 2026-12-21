@@ -82,37 +82,9 @@ for (covid_suffix in covid_suffixes) {
   )
   
   # Running models for this specification
-  models_death <- run_rdrobust_models(df, state.d, year.d, poli, k, janela, df$Y_deaths_sivep)
   models_hosp  <- run_rdrobust_models(df, state.d, year.d, poli, k, janela, df$Y_hosp)
   
-  # Extract optimal bandwidths
-  optimal_bw       <- models_death[[1]]$bws[[1]]
-  optimal_bw_hosp  <- models_hosp[[1]]$bws[[1]]
-  
-  # Creating table for deaths
-  modelsummary(
-    models_death,
-    estimate = "{estimate}",
-    statistic = c("[{std.error}]", "{p.value}{stars}"),
-    coef_rename = c("Robust" = "RD estimator"),
-    stars = c('*' = .1, '**' = .05, '***' = .01),
-    fmt = 2,
-    output = paste0("outputs/tables/estimates_", covid_suffix, ".tex"),
-    title = paste0("Impact of STEM Leadership on Deaths — RD estimates (", covid_suffix, ")"),
-    coef_omit = "Corrected|Conventional",
-    coef_map = NULL,
-    add_rows = data.frame(
-      term = "Type of Bandwidth",
-      `Model 1` = "Optimal",
-      `Model 2` = "Fixed",
-      `Model 3` = "Fixed",
-      `Model 4` = "Fixed",
-      `Model 5` = "Fixed",
-      check.names = FALSE
-    )
-  )
-  
-  print(paste0("Saved: outputs/tables/estimates_", covid_suffix, ".tex"))
+  # (the death-window tables are produced as Tables S8-S11 below; only hospitalizations are saved here)
   
   # Creating table for hospitalizations
   modelsummary(
@@ -291,12 +263,6 @@ add_rows_7 <- data.frame(
          dimnames = list(NULL, paste0("Model ", seq_len(n_sens)))),
   check.names = FALSE
 )
-do.call(modelsummary, c(list(models_sens,
-  output   = "outputs/tables/supp_covariate_sensitivity.tex",
-  title    = "Covariate Sensitivity — RD estimates across specifications and bandwidths",
-  add_rows = add_rows_7),
-  ms_args))
-cat("\nTable saved to: outputs/tables/supp_covariate_sensitivity.tex\n")
 
 # Table S3 (appendix layout): conventional RD estimates (stars) and p-values in parentheses.
 # Specifications (all include state fixed effects, party ideology, age and age^2):
@@ -377,27 +343,6 @@ cat(sprintf("\n  2016 edu=7: N=%d, STEM=%d | 2020 edu=7: N=%d, STEM=%d\n",
             sum(df$instrucao==7), sum(df$T[df$instrucao==7]),
             sum(df_2020$instrucao==7), sum(df_2020$T[df_2020$instrucao==7])))
 
-names(r16_edu7) <- paste0("h=", bws_edu7 * 100, "%")
-names(r20_edu7) <- paste0("h=", bws_edu7 * 100, "%")
-add_rows_8a <- data.frame(
-  term      = c("State FE", "Mayor controls", "Sample"),
-  `Model 1` = c("Yes", "Yes", "College only"),
-  `Model 2` = c("Yes", "Yes", "College only"),
-  `Model 3` = c("Yes", "Yes", "College only"),
-  check.names = FALSE
-)
-do.call(modelsummary, c(list(r16_edu7,
-  output   = "outputs/tables/supp_edu7_2016.tex",
-  title    = "College Graduates Only (edu=7) — 2016 Cohort — RD estimates",
-  add_rows = add_rows_8a),
-  ms_args))
-cat("    Saved: outputs/tables/supp_edu7_2016.tex\n")
-do.call(modelsummary, c(list(r20_edu7,
-  output   = "outputs/tables/supp_edu7_2020.tex",
-  title    = "College Graduates Only (edu=7) — 2020 Cohort — RD estimates",
-  add_rows = add_rows_8a),
-  ms_args))
-cat("    Saved: outputs/tables/supp_edu7_2020.tex\n")
 
 # Table S4 (appendix layout): conventional estimates; bandwidths are read from the fitted models
 s4_cell <- function(m) c(
@@ -461,22 +406,6 @@ for (bw in bws_sens) {   # 7%, main MSE-optimal bandwidth (8.2%), 9%, as in the 
   })
 }
 
-if (length(resid_results) > 0) {
-  n_resid <- length(resid_results)
-  add_rows_8b <- data.frame(
-    term = c("State FE", "Mayor controls", "Treatment"),
-    matrix(c(rep("Yes", n_resid), rep("Yes", n_resid), rep("Residualized", n_resid)),
-           nrow = 3, byrow = TRUE,
-           dimnames = list(NULL, paste0("Model ", seq_len(n_resid)))),
-    check.names = FALSE
-  )
-  do.call(modelsummary, c(list(resid_results,
-    output   = "outputs/tables/supp_resid_stem.tex",
-    title    = "Residualized STEM Treatment — RD estimates",
-    add_rows = add_rows_8b),
-    ms_args))
-  cat("    Saved: outputs/tables/supp_resid_stem.tex\n")
-}
 
 # Table S5 (appendix layout): conventional estimates; bandwidths read from the fitted models.
 # The residualized treatment T_resid is the running variable of these rdrobust fits (cutoff 0).
@@ -543,18 +472,6 @@ for (i in 1:3) {
               terms[i], coefs_int[i], boot_se[i], boot_p[i], sig))
 }
 
-tab_8c <- data.frame(
-  Term     = terms,
-  Estimate = round(coefs_int, 2),
-  Boot_SE  = round(boot_se, 2),
-  Boot_p   = round(boot_p, 3),
-  Sig      = ifelse(boot_p < 0.01, "***", ifelse(boot_p < 0.05, "**",
-             ifelse(boot_p < 0.10, "*", "")))
-)
-datasummary_df(tab_8c,
-  output = "outputs/tables/supp_stem_edu_interaction.tex",
-  title  = "STEM $\\times$ Education Interaction (OLS, h=8.2\\%, bootstrap SE)")
-cat("    Saved: outputs/tables/supp_stem_edu_interaction.tex\n")
 
 # Table S6 (appendix layout): OLS interaction within the main bandwidth, bootstrap SE and p
 s6_rows <- sapply(1:3, function(i) paste0(
@@ -602,7 +519,7 @@ if (file.exists("data/intermediary/2015_data.rds")) {
   # Rebuild covs after adding 2015 cols
   covs_full <- make_covs(df, state.d)
 
-  run_placebo <- function(outcome, label) {
+  run_placebo <- function(outcome, label, write_table = TRUE) {
     mods <- list(
       rdrobust(outcome, df$X, kernel=k, p=poli, bwselect="mserd", covs=covs_full),
       rdrobust(outcome, df$X, kernel=k, p=poli, h=janela-0.01, covs=covs_full),
@@ -622,20 +539,22 @@ if (file.exists("data/intermediary/2015_data.rds")) {
                   r$coef["Conventional",], r$se["Conventional",],
                   r$pv["Conventional",],   r$N_h[1]+r$N_h[2], sig))
     }
-    do.call(modelsummary, c(list(mods,
-      output = paste0("outputs/tables/supp_placebo_", label, ".tex"),
-      title  = paste0("Placebo: ", label, " (2015) — RD estimates"),
-      add_rows = data.frame(
-        term=c("Type of Bandwidth","State FE","Mayor controls"),
-        `Model 1`=c("Optimal","Yes","Yes"), `Model 2`=c("Fixed","Yes","Yes"),
-        `Model 3`=c("Fixed","Yes","Yes"),   `Model 4`=c("Fixed","Yes","Yes"),
-        `Model 5`=c("Fixed","Yes","Yes"),   check.names=FALSE)),
-      ms_args))
-    cat(sprintf("    Saved: outputs/tables/supp_placebo_%s.tex\n", label))
+    if (write_table) {
+      do.call(modelsummary, c(list(mods,
+        output = paste0("outputs/tables/supp_placebo_", label, ".tex"),
+        title  = paste0("Placebo: ", label, " (2015) — RD estimates"),
+        add_rows = data.frame(
+          term=c("Type of Bandwidth","State FE","Mayor controls"),
+          `Model 1`=c("Optimal","Yes","Yes"), `Model 2`=c("Fixed","Yes","Yes"),
+          `Model 3`=c("Fixed","Yes","Yes"),   `Model 4`=c("Fixed","Yes","Yes"),
+          `Model 5`=c("Fixed","Yes","Yes"),   check.names=FALSE)),
+        ms_args))
+      cat(sprintf("    Saved: outputs/tables/supp_placebo_%s.tex\n", label))
+    }
     invisible(mods)
   }
 
-  mods_s7 <- run_placebo(df$Y_deaths_2015, "deaths_2015")
+  mods_s7 <- run_placebo(df$Y_deaths_2015, "deaths_2015", write_table = FALSE)
 
   # Table S7 (appendix layout): same sample as the main analysis (N = 413)
   write_rd_table(mods_s7, "outputs/tables/table_S7_placebo_2015.tex",

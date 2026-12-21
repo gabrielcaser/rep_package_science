@@ -456,37 +456,6 @@ models_2 <- list(
 )
 
 
-# Create the first table (Demography)
-baseline_table_1 <- modelsummary(
-  models_1,
-  estimate = "{estimate}",
-  statistic = c("[{std.error}]", "{p.value}{stars}"),
-  coef_rename = c("Robust" = "RD estimator"),
-  stars = c('*' = .1, '**' = .05, '***' = .01),
-  fmt = 2,
-  #output = "outputs/tables/baseline_table_panel1.png",
-  output = "outputs/tables/baseline_table_panel1.tex",
-  title = "Baseline Characteristics - RD Estimates (Demography)",
-  coef_omit = "Corrected|Conventional"
-)
-
-# Create the second table (Health and Ideology)
-baseline_table_2 <- modelsummary(
-  models_2,
-  estimate = "{estimate}",
-  statistic = c("[{std.error}]", "{p.value}{stars}"),
-  coef_rename = c("Robust" = "RD estimator"),
-  stars = c('*' = .1, '**' = .05, '***' = .01),
-  fmt = 2,
-  #output = "outputs/tables/baseline_table_panel2.png",
-  output = "outputs/tables/baseline_table_panel2.tex",
-  title = "Baseline Characteristics - RD Estimates (Health and Ideology)",
-  coef_omit = "Corrected|Conventional"#,
-  #align = paste(rep("c", length(models_2) + 1), collapse = "")
-)
-
-baseline_table_1
-baseline_table_2
 
 # ── Table S1 (appendix): baseline balance, both panels in ONE table ───────────
 # Same estimates as baseline_table_panel1/2.tex above (Conventional estimate, SE
@@ -532,28 +501,6 @@ idade    <- rdrobust(df$idade,          df$X, p = poli, kernel = k, h = optimal_
 ens.sup  <- rdrobust(df$instrucao,      df$X, p = poli, kernel = k, h = optimal_bw,  covs = covs_base)
 ideology <- rdrobust(df$ideology_party, df$X, p = poli, kernel = k, h = optimal_bw,  covs = covs_base)
 
-models <- list(
-  "Women" = mulher,
-  "Incumbent" = reeleito,
-  "Age" = idade,
-  "Education" = ens.sup,
-  "Mayors' party ideology" = ideology)
-
-
-teste_chr <- modelsummary(models,
-             estimate = "{estimate}",
-             statistic = c("[{std.error}]","{p.value}{stars}"
-             ),
-             coef_rename = c("Robust" = "RD estimator"),
-             stars = c('*'=.1, '**'=.05, '***'=.01),
-             fmt = 2, # decimal places
-             #output = "outputs/tables/personal_char.png",
-             output = "outputs/tables/personal_char.tex",
-             title = "STEM candidates' personal characteristics — RD estimates",
-             coef_omit = "Corrected|Conventional")#,
-            # align = paste(rep("c", length(models) + 1), collapse = ""))
-
-teste_chr
 
 # ── Table S2 (appendix): STEM candidates' personal characteristics ────────────
 # Same estimates as personal_char.tex above (Conventional estimate, SE and p-value; bandwidth =
