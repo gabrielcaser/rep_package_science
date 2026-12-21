@@ -1,0 +1,28 @@
+\begin{table}[htbp]
+\centering
+\caption{Covariate sensitivity: effect of STEM leadership on COVID-19 deaths}
+\label{tab:si_covariate_sensitivity}
+\footnotesize
+\resizebox{\ifdim\width>0.95\textwidth 0.95\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{4}{c}{Covariate specification} \\ \cmidrule(lr){2-5}
+Bandwidth & All controls & Excl. education & Excl. edu. + inc. & Excl. edu. + inc. + gen. \\
+\midrule
+$h$ = 7\% & $-$38.8** & $-$36.8** & $-$32.6* & $-$32.5* \\
+ & (0.022) & (0.029) & (0.056) & (0.057) \\
+$h$ = 8.2\% & $-$35.6** & $-$36.0** & $-$30.2* & $-$29.7* \\
+ & (0.035) & (0.033) & (0.078) & (0.082) \\
+$h$ = 9\% & $-$32.8** & $-$33.9** & $-$27.5* & $-$26.4 \\
+ & (0.040) & (0.033) & (0.090) & (0.103) \\
+\midrule
+State fixed effects & Yes & Yes & Yes & Yes \\
+Age, ideology & Yes & Yes & Yes & Yes \\
+Education & Yes & No & No & No \\
+Incumbency & Yes & Yes & No & No \\
+Gender & Yes & Yes & Yes & No \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+\parbox{0.95\textwidth}{\footnotesize Note: Conventional RD estimates with conventional p-values in parentheses. All specifications use a local linear polynomial and a uniform kernel. State fixed effects are included in all columns. Effective N = 109 at h = 8.2\% in all columns. The running variable is the vote margin between the STEM and non-STEM candidates among the top three vote-getters. Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}
+\end{table}

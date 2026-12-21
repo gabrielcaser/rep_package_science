@@ -245,8 +245,14 @@ covs_B <- make_covs(df, state.d, include_edu=FALSE, include_inc=TRUE,  include_f
 covs_C <- make_covs(df, state.d, include_edu=FALSE, include_inc=FALSE, include_fem=TRUE)
 covs_D <- make_covs(df, state.d, include_edu=FALSE, include_inc=FALSE, include_fem=FALSE)
 
+# Bandwidths: the main-specification MSE-optimal bandwidth (h = 8.2%) and +/- 1 p.p. around the
+# 8% window, read from the fitted model rather than typed
+bw_main  <- rdrobust(df$Y_deaths_sivep, df$X, kernel = k, p = poli, bwselect = "mserd",
+                     covs = covs_full)$bws[1, 1]
+bws_sens <- c(janela - 0.01, bw_main, janela + 0.01)
+
 cov_sens_results <- list()
-for (bw in c(0.07, 0.082, 0.09)) {
+for (bw in bws_sens) {
   for (spec in c("A","B","C","D")) {
     cv  <- get(paste0("covs_", spec))
     lbl <- paste0("h=", bw*100, "% (", spec, ")")
@@ -268,7 +274,7 @@ for (nm in names(cov_sens_results)) {
 }
 
 # LaTeX table
-bw_specs <- expand.grid(bw=c(0.07,0.082,0.09), spec=c("A","B","C","D"))
+bw_specs <- expand.grid(bw=bws_sens, spec=c("A","B","C","D"))
 models_sens <- lapply(seq_len(nrow(bw_specs)), function(i) {
   cv <- get(paste0("covs_", bw_specs$spec[i]))
   rdrobust(df$Y_deaths_sivep, df$X, kernel=k, p=poli, h=bw_specs$bw[i], covs=cv)
@@ -291,6 +297,44 @@ do.call(modelsummary, c(list(models_sens,
   add_rows = add_rows_7),
   ms_args))
 cat("\nTable saved to: outputs/tables/supp_covariate_sensitivity.tex\n")
+
+# Table S3 (appendix layout): conventional RD estimates (stars) and p-values in parentheses.
+# Specifications (all include state fixed effects, party ideology, age and age^2):
+# A = all controls (= main specification), B = excl. education, C = excl. education + incumbency,
+# D = excl. education + incumbency + gender. Gender is included in A, B and C.
+s3_cell <- function(m) c(
+  paste0(gsub("-", "$-$", sprintf("%.1f", m$coef[1]), fixed = TRUE), rd_stars(m$pv[1])),
+  sprintf("(%.3f)", m$pv[1]))
+s3_rows <- unlist(lapply(seq_along(bws_sens), function(b) {
+  cells <- sapply(0:3, function(s) s3_cell(models_sens[[s * 3 + b]]))   # 2 x 4
+  c(paste0("$h$ = ", rd_tex(paste0(round(bws_sens[b] * 100, 1), "%")), " & ", paste(cells[1, ], collapse = " & "), " \\\\"),
+    paste0(" & ", paste(cells[2, ], collapse = " & "), " \\\\"))
+}))
+s3_neff <- models_sens[[2]]$N_h[1] + models_sens[[2]]$N_h[2]
+writeLines(c(
+  "\\begin{table}[htbp]", "\\centering",
+  "\\caption{Covariate sensitivity: effect of STEM leadership on COVID-19 deaths}",
+  "\\label{tab:si_covariate_sensitivity}",
+  "\\footnotesize",
+  "\\resizebox{\\ifdim\\width>0.95\\textwidth 0.95\\textwidth\\else\\width\\fi}{!}{%",
+  "\\begin{tabular}{lcccc}", "\\toprule",
+  " & \\multicolumn{4}{c}{Covariate specification} \\\\ \\cmidrule(lr){2-5}",
+  "Bandwidth & All controls & Excl. education & Excl. edu. + inc. & Excl. edu. + inc. + gen. \\\\",
+  "\\midrule", s3_rows, "\\midrule",
+  "State fixed effects & Yes & Yes & Yes & Yes \\\\",
+  "Age, ideology & Yes & Yes & Yes & Yes \\\\",
+  "Education & Yes & No & No & No \\\\",
+  "Incumbency & Yes & Yes & No & No \\\\",
+  "Gender & Yes & Yes & Yes & No \\\\",
+  "\\bottomrule", "\\end{tabular}}", "\\par\\vspace{2pt}",
+  paste0("\\parbox{0.95\\textwidth}{\\footnotesize Note: Conventional RD estimates with conventional p-values in parentheses. ",
+         "All specifications use a local linear polynomial and a uniform kernel. ",
+         "State fixed effects are included in all columns. Effective N = ", s3_neff, " at h = ", round(bws_sens[2] * 100, 1),
+         "\\% in all columns. The running variable is the vote margin between the STEM and non-STEM ",
+         "candidates among the top three vote-getters. Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}"),
+  "\\end{table}"),
+  "outputs/tables/table_S3_covariate_sensitivity.tex")
+cat("Table saved to: outputs/tables/table_S3_covariate_sensitivity.tex\n")
 
 ################################################################################
 # SUPPLEMENTARY METHODS 8: EDUCATION-SPECIFIC TESTS
