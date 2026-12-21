@@ -399,26 +399,16 @@ do.call(modelsummary, c(list(r20_edu7,
   ms_args))
 cat("    Saved: outputs/tables/supp_edu7_2020.tex\n")
 
-# Table S4 (appendix layout): conventional estimates; bandwidths are read from the fitted models.
-# Controls here are state fixed effects, party ideology and incumbency (no gender): this is the
-# specification that reproduces the values printed in the appendix. Adding gender (run_edu7 above)
-# gives slightly different 2016 and much smaller 2020 estimates.
-s4_fit <- function(d, bw) {
-  sf <- factor(d$sigla_uf)
-  cv <- cbind(model.matrix(~ sf + 0), 1, d$ideology_party, as.numeric(d$reeleito))
-  rdrobust(d$Y_deaths_sivep, d$X, kernel = k, p = poli, h = bw, covs = cv)
-}
+# Table S4 (appendix layout): conventional estimates; bandwidths are read from the fitted models
 s4_cell <- function(m) c(
   paste0(gsub("-", "$-$", sprintf("%.1f", m$coef[1]), fixed = TRUE), rd_stars(m$pv[1])),
   sprintf("%.3f", m$pv[1]),
   as.character(m$N_h[1] + m$N_h[2]))
 s4_d16 <- df[df$instrucao == 7, ]
 s4_d20 <- df_2020[df_2020$instrucao == 7, ]
-s4_m16 <- lapply(r16_edu7, function(m) s4_fit(s4_d16, m$bws[1, 1]))
-s4_m20 <- lapply(r20_edu7, function(m) s4_fit(s4_d20, m$bws[1, 1]))
-s4_rows <- sapply(seq_along(s4_m16), function(i) {
-  bw <- paste0("$h$ = ", rd_tex(paste0(round(s4_m16[[i]]$bws[1, 1] * 100, 1), "%")))
-  paste0(bw, " & ", paste(c(s4_cell(s4_m16[[i]]), s4_cell(s4_m20[[i]])), collapse = " & "), " \\\\")
+s4_rows <- sapply(seq_along(r16_edu7), function(i) {
+  bw <- paste0("$h$ = ", rd_tex(paste0(round(r16_edu7[[i]]$bws[1, 1] * 100, 1), "%")))
+  paste0(bw, " & ", paste(c(s4_cell(r16_edu7[[i]]), s4_cell(r20_edu7[[i]])), collapse = " & "), " \\\\")
 })
 writeLines(c(
   "\\begin{table}[htbp]", "\\centering",
@@ -438,7 +428,7 @@ writeLines(c(
   paste0("\\parbox{0.95\\textwidth}{\\footnotesize Note: Sample restricted to municipalities where the elected mayor has complete higher education. ",
          "Education is omitted from controls. The 2016 cohort covers deaths from February 2020 through February 2021. ",
          "The 2020 cohort covers deaths from March 2021 through December 2021. ",
-         "Controls include party ideology, incumbency, and state fixed effects. Local linear polynomial and uniform kernel. ",
+         "Controls include gender, party ideology, incumbency, and state fixed effects. Local linear polynomial and uniform kernel. ",
          "Conventional estimates and p-values are reported. Stars: * p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01.}"),
   "\\end{table}"),
   "outputs/tables/table_S4_college_only.tex")
